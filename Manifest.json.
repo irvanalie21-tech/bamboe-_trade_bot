@@ -1,0 +1,12 @@
+
+{
+  "name": "BAMBOE TRADE BOT",
+  "short_name": "BAMBOE BOT",
+  "description": "Robot Trading Indodax ETH/IDR - Mode Simulasi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101827",
+  "theme_color": "#101827"
+}
