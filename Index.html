@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>BAMBOE TRADE BOT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:16px}
+header{text-align:center;padding:15px}
+h1{color:#35d49a;font-size:25px}
+.card{background:#1d293b;padding:16px;border-radius:13px;margin:12px 0}
+.label{color:#aab8ca;font-size:13px}
+.value{font-size:23px;font-weight:bold;margin-top:8px}
+.green{color:#35d49a}.red{color:#ff6875}
+button{width:100%;padding:14px;border:0;border-radius:9px;font-size:16px;font-weight:bold;margin:6px 0}
+.start{background:#20bd83;color:#061b13}
+.stop{background:#ed5362;color:white}
+small{color:#aab8ca}
+table{width:100%;font-size:13px;text-align:left}
+td,th{padding:8px 3px;border-bottom:1px solid #354256}
+</style>
+</head>
+<body>
+<header>
+<h1>🌿 BAMBOE TRADE BOT</h1>
+ETH/IDR • SIMULASI
+</header>
+
+<div class="card">
+<div class="label">STATUS ROBOT</div>
+<div class="value" id="status">BERHENTI</div>
+<button class="start" onclick="startBot()">MULAI SIMULASI</button>
+<button class="stop" onclick="stopBot()">STOP ROBOT</button>
+</div>
+
+<div class="card">
+<div class="label">HARGA ETH/IDR (SIMULASI)</div>
+<div class="value" id="price">Rp50.000.000</div>
+<small>Harga latihan, bukan harga pasar langsung.</small>
+</div>
+
+<div class="card">
+<div class="label">MODAL SIMULASI</div>
+<div class="value" id="balance">Rp500.000</div>
+<p>Nilai aset: <b id="equity">Rp500.000</b></p>
+<p>Keuntungan: <b id="profit">Rp0</b></p>
+</div>
+
+<div class="card">
+<div class="label">INDIKATOR STRATEGI</div>
+<p>EMA 9: <b id="ema9">-</b></p>
+<p>EMA 21: <b id="ema21">-</b></p>
+<p>RSI 14: <b id="rsi">-</b></p>
+<p>Sinyal: <b id="signal">MENUNGGU</b></p>
+</div>
+
+<div class="card">
+<h3>Riwayat transaksi</h3>
+<table>
+<thead><tr><th>Waktu</th><th>Aksi</th><th>Harga</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+
+<p><small>Versi 1.0 • Paper Trading • Tidak mengirim order sungguhan ke Indodax. Biaya transaksi belum dihitung.</small></p>
+
+<script>
+let prices=[50000000];
+let balance=500000;
+let coin=0;
+let entry=0;
+let running=false;
+let timer=null;
+let totalProfit=0;
+let history=[];
+
+const rupiah=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+
+function ema(data,period){
+ let k=2/(period+1),v=data[0];
+ for(let i=1;i<data.length;i++)v=data[i]*k+v*(1-k);
+ return v;
+}
+
+function rsi(data){
+ if(data.length<15)return 50;
+ let gain=0,loss=0;
+ for(let i=data.length-14;i<data.length;i++){
+ let d=data[i]-data[i-1];
+ if(d>0)gain+=d;else loss-=d;
+ }
+ if(loss===0)return 100;
+ return 100-100/(1+gain/loss);
+}
+
+function record(action,p){
+ history.unshift({action,p,time:new Date().toLocaleTimeString('id-ID')});
+ history=history.slice(0,10);
+ document.getElementById('history').innerHTML=
+ history.map(x=>`<tr><td>${x.time}</td><td>${x.action}</td><td>${rupiah(x.p)}</td></tr>`).join('');
+}
+
+function tick(){
+ let previous=prices[prices.length-1];
+ let change=(Math.random()-.49)*0.006;
+ let p=previous*(1+change);
+ prices.push(p);
+ if(prices.length>100)prices.shift();
+
+ let e9=ema(prices,9);
+ let e21=ema(prices,21);
+ let r=rsi(prices);
+ let signal='MENUNGGU';
+
+ if(e9>e21 && r>=50 && r<70)signal='BELI';
+ else if(e9<e21 && r>30 && r<=50)signal='JUAL';
+
+ if(r>=70)signal='JANGAN BELI';
+ if(r<=30)signal='JANGAN JUAL';
+
+ if(running){
+  if(coin===0 && signal==='BELI'){
+   coin=balance/p;
+   balance=0;
+   entry=p;
+   record('BELI',p);
+  }
+  else if(coin>0 && (signal==='JUAL'||p<entry*0.98)){
+   balance=coin*p;
+   totalProfit=balance-500000;
+   coin=0;
+   record('JUAL',p);
+  }
+ }
+
+ let equity=balance+coin*p;
+ let profit=equity-500000;
+
+ document.getElementById('price').textContent=rupiah(p);
+ document.getElementById('balance').textContent=rupiah(balance);
+ document.getElementById('equity').textContent=rupiah(equity);
+ document.getElementById('profit').textContent=rupiah(profit);
+ document.getElementById('profit').className=profit>=0?'green':'red';
+ document.getElementById('ema9').textContent=rupiah(e9);
+ document.getElementById('ema21').textContent=rupiah(e21);
+ document.getElementById('rsi').textContent=r.toFixed(2);
+ document.getElementById('signal').textContent=signal;
+}
+
+function startBot(){
+ if(running)return;
+ running=true;
+ document.getElementById('status').textContent='AKTIF - SIMULASI';
+ tick();
+ timer=setInterval(tick,3000);
+}
+function stopBot(){
+ running=false;
+ clearInterval(timer);
+ document.getElementById('status').textContent='BERHENTI';
+}
+tick();
+</script>
+</body>
+</html>
